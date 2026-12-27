@@ -6,9 +6,9 @@ LOG=$DIR/log.txt
 IMG=/tmp/smieci.png
 SHOWN=/tmp/smieci-shown.png
 TZ_PL="CET-1CEST,M3.5.0,M10.5.0/3"
-# Pozycja napisu o baterii (kolumna, wiersz w znakach eips; ekran ok. 50x40)
-BATT_COL=33
-BATT_ROW=38
+# Napis o baterii: kolumna eips; wiersz wykrywany automatycznie (ostatni, który działa)
+BATT_COL=1
+ROWFILE=/tmp/smieci-battrow
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
 
@@ -34,11 +34,26 @@ batt() {
 	echo "$S"
 }
 
-# Napis w rogu: bateria i godzina odświeżenia; zapis do logu
+# Napis na dole ekranu: bateria i godzina odświeżenia; zapis do logu
 show_batt() {
 	B=$(batt)
 	HM=$(TZ="$TZ_PL" date +%H:%M)
-	eips "$BATT_COL" "$BATT_ROW" "$(printf '%-17s' "Bat $B  $HM")" >/dev/null 2>&1
+	TXT="$(printf '%-34s' "Bateria $B   odswiezono $HM")"
+	if [ -s "$ROWFILE" ]; then
+		eips "$BATT_COL" "$(cat "$ROWFILE")" "$TXT" >/dev/null 2>&1
+	else
+		# szukaj od dołu pierwszego wiersza, który eips przyjmie
+		for r in 39 38 37 36 35 34 33 32 31 30 29 28; do
+			OUT=$(eips "$BATT_COL" "$r" "$TXT" 2>&1)
+			RC=$?
+			if [ $RC -eq 0 ] && ! echo "$OUT" | grep -qi -e error -e invalid -e usage -e range; then
+				echo "$r" > "$ROWFILE"
+				log "napis o baterii w wierszu $r"
+				break
+			fi
+			log "wiersz $r odrzucony (kod $RC: $OUT)"
+		done
+	fi
 	log "bateria $B"
 }
 

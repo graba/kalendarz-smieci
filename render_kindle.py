@@ -75,10 +75,11 @@ def render_day(today, days, okres):
     y = M
 
     dr.text((M, y), "ODBIÓR ŚMIECI", font=font(BOLD, 22), fill=0)
+    dr.text((M, y + 28), f"Harmonogram {okres} · odbiór od 6:30", font=font(REG, 16), fill=0)
     stamp = f"{DNI_KR[today.weekday()]} {ddmm(today)}"
     f = font(REG, 22)
     dr.text((W - M - dr.textlength(stamp, font=f), y), stamp, font=f, fill=0)
-    y += 44
+    y += 66
 
     upcoming = [d for d in sorted(days) if d > today]
     first = upcoming[0]
@@ -123,7 +124,7 @@ def render_day(today, days, okres):
     for d in upcoming[1:]:
         flines = wrap(dr, ", ".join(days[d]), f_f, W - M - col)
         row_h = 36 * len(flines) + 14
-        if y + row_h > H - 60:
+        if y + row_h > H - 70:
             break
         dr.line([M, y, W - M, y], fill=0, width=2)
         y += 10
@@ -133,8 +134,6 @@ def render_day(today, days, okres):
         y += row_h - 10
     dr.line([M, y, W - M, y], fill=0, width=2)
 
-    foot = f"Harmonogram {okres} · odbiór od 6:30"
-    dr.text((M, H - M - 18), foot, font=font(REG, 16), fill=0)
     return img
 
 
@@ -152,7 +151,7 @@ def render_brak(okres):
         f = font(REG, 26)
         dr.text(((W - dr.textlength(ln, font=f)) / 2, y), ln, font=f, fill=0)
         y += 36
-    dr.text((M, H - M - 18), f"Ostatni harmonogram: {okres}", font=font(REG, 16), fill=0)
+    dr.text((M, M + 28), f"Ostatni harmonogram: {okres}", font=font(REG, 16), fill=0)
     return img
 
 
