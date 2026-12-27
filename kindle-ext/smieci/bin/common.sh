@@ -6,6 +6,9 @@ LOG=$DIR/log.txt
 IMG=/tmp/smieci.png
 SHOWN=/tmp/smieci-shown.png
 TZ_PL="CET-1CEST,M3.5.0,M10.5.0/3"
+# Pozycja napisu o baterii (kolumna, wiersz w znakach eips; ekran ok. 50x40)
+BATT_COL=33
+BATT_ROW=38
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
 
@@ -19,6 +22,24 @@ sync_time() {
 		for (i = 1; i <= 12; i++) if (m[i] == $4) mm = i;
 		printf "%s-%02d-%02d %s", $5, mm, $3, $6 }')
 	date -u -s "$T" >/dev/null 2>&1 && log "zegar: $T UTC"
+}
+
+# Poziom baterii w % i czy się ładuje (+)
+batt() {
+	L=$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)
+	[ -z "$L" ] && L=$(gasgauge-info -c 2>/dev/null | tr -dc '0-9')
+	C=$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)
+	S="${L:-?}%"
+	[ "$C" = "1" ] && S="$S+"
+	echo "$S"
+}
+
+# Napis w rogu: bateria i godzina odświeżenia; zapis do logu
+show_batt() {
+	B=$(batt)
+	HM=$(TZ="$TZ_PL" date +%H:%M)
+	eips "$BATT_COL" "$BATT_ROW" "$(printf '%-17s' "Bat $B  $HM")" >/dev/null 2>&1
+	log "bateria $B"
 }
 
 today() { TZ="$TZ_PL" date +%Y-%m-%d; }
@@ -36,4 +57,5 @@ refresh() {
 	else
 		log "nie udalo sie pobrac obrazka dla $D"
 	fi
+	show_batt
 }
