@@ -6,9 +6,9 @@ LOG=$DIR/log.txt
 IMG=/tmp/smieci.png
 SHOWN=/tmp/smieci-shown.png
 TZ_PL="CET-1CEST,M3.5.0,M10.5.0/3"
-# Napis o baterii: kolumna eips; wiersz wykrywany automatycznie (ostatni, który działa)
-BATT_COL=1
-ROWFILE=/tmp/smieci-battrow
+# Napis o baterii w siatce eips (komórka 16x24 px, na 600x800: kolumny 0-36, wiersze 0-32)
+BATT_COL=2
+BATT_ROW=32
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
 
@@ -29,8 +29,9 @@ batt() {
 	L=$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)
 	[ -z "$L" ] && L=$(gasgauge-info -c 2>/dev/null | tr -dc '0-9')
 	C=$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)
-	S="${L:-?}%"
-	[ "$C" = "1" ] && S="$S+"
+	# eips nie ma znaku procentu
+	S="${L:-?}"
+	[ "$C" = "1" ] && S="$S laduje"
 	echo "$S"
 }
 
@@ -38,22 +39,8 @@ batt() {
 show_batt() {
 	B=$(batt)
 	HM=$(TZ="$TZ_PL" date +%H:%M)
-	TXT="$(printf '%-34s' "Bateria $B   odswiezono $HM")"
-	if [ -s "$ROWFILE" ]; then
-		eips "$BATT_COL" "$(cat "$ROWFILE")" "$TXT" >/dev/null 2>&1
-	else
-		# szukaj od dołu pierwszego wiersza, który eips przyjmie
-		for r in 39 38 37 36 35 34 33 32 31 30 29 28; do
-			OUT=$(eips "$BATT_COL" "$r" "$TXT" 2>&1)
-			RC=$?
-			if [ $RC -eq 0 ] && ! echo "$OUT" | grep -qi -e error -e invalid -e usage -e range; then
-				echo "$r" > "$ROWFILE"
-				log "napis o baterii w wierszu $r"
-				break
-			fi
-			log "wiersz $r odrzucony (kod $RC: $OUT)"
-		done
-	fi
+	TXT="$(printf '%-34s' "Bateria $B   odsw. $HM")"
+	eips "$BATT_COL" "$BATT_ROW" "$TXT" >/dev/null 2>&1
 	log "bateria $B"
 }
 
