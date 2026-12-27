@@ -1,0 +1,39 @@
+#!/bin/sh
+# Wspólne ustawienia i funkcje ekranu śmieci
+DIR=/mnt/us/extensions/smieci
+URL=https://raw.githubusercontent.com/graba/kalendarz-smieci/main/kindle
+LOG=$DIR/log.txt
+IMG=/tmp/smieci.png
+SHOWN=/tmp/smieci-shown.png
+TZ_PL="CET-1CEST,M3.5.0,M10.5.0/3"
+
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
+
+# Zegar Kindle'a bywa wyzerowany: ustaw go z nagłówka Date serwera GitHub (UTC)
+sync_time() {
+	H=$(curl -sI -m 30 https://raw.githubusercontent.com/ 2>/dev/null | grep -i '^date:' | head -1)
+	[ -z "$H" ] && return 1
+	# "date: Mon, 28 Dec 2026 23:14:05 GMT" -> "2026-12-28 23:14:05"
+	T=$(echo "$H" | awk '{
+		split("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", m, " ");
+		for (i = 1; i <= 12; i++) if (m[i] == $4) mm = i;
+		printf "%s-%02d-%02d %s", $5, mm, $3, $6 }')
+	date -u -s "$T" >/dev/null 2>&1 && log "zegar: $T UTC"
+}
+
+today() { TZ="$TZ_PL" date +%Y-%m-%d; }
+
+# Pobierz obrazek na dziś (albo brak.png) i pokaż, jeśli się zmienił
+refresh() {
+	D=$(today)
+	if curl -fsS -m 60 -o "$IMG" "$URL/$D.png" 2>>"$LOG" || curl -fsS -m 60 -o "$IMG" "$URL/brak.png" 2>>"$LOG"; then
+		if ! cmp -s "$IMG" "$SHOWN"; then
+			eips -c
+			eips -f -g "$IMG"
+			cp "$IMG" "$SHOWN"
+			log "pokazano obrazek dla $D"
+		fi
+	else
+		log "nie udalo sie pobrac obrazka dla $D"
+	fi
+}
